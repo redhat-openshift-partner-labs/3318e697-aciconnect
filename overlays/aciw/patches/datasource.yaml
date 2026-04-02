@@ -1,0 +1,127 @@
+# Patch to change DataSource for VM boot disks
+# Verify available DataSources: oc get datasource -n openshift-virtualization-os-images
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: primary-vm
+spec:
+  dataVolumeTemplates:
+    - metadata:
+        name: primary-vm-rootdisk
+      spec:
+        sourceRef:
+          kind: DataSource
+          name: fedora
+          namespace: openshift-virtualization-os-images
+        storage:
+          resources:
+            requests:
+              storage: 30Gi
+---
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: mongodb-0
+spec:
+  dataVolumeTemplates:
+    - metadata:
+        name: mongodb-0-rootdisk
+      spec:
+        sourceRef:
+          kind: DataSource
+          name: fedora
+          namespace: openshift-virtualization-os-images
+        storage:
+          resources:
+            requests:
+              storage: 30Gi
+---
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: mongodb-1
+spec:
+  dataVolumeTemplates:
+    - metadata:
+        name: mongodb-1-rootdisk
+      spec:
+        sourceRef:
+          kind: DataSource
+          name: fedora
+          namespace: openshift-virtualization-os-images
+        storage:
+          resources:
+            requests:
+              storage: 30Gi
+---
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: mongodb-2
+spec:
+  dataVolumeTemplates:
+    - metadata:
+        name: mongodb-2-rootdisk
+      spec:
+        sourceRef:
+          kind: DataSource
+          name: fedora
+          namespace: openshift-virtualization-os-images
+        storage:
+          resources:
+            requests:
+              storage: 30Gi
+---
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: nats-0
+spec:
+  dataVolumeTemplates:
+    - metadata:
+        name: nats-0-rootdisk
+      spec:
+        sourceRef:
+          kind: DataSource
+          name: fedora
+          namespace: openshift-virtualization-os-images
+        storage:
+          resources:
+            requests:
+              storage: 30Gi
+---
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: nats-1
+spec:
+  dataVolumeTemplates:
+    - metadata:
+        name: nats-1-rootdisk
+      spec:
+        sourceRef:
+          kind: DataSource
+          name: fedora
+          namespace: openshift-virtualization-os-images
+        storage:
+          resources:
+            requests:
+              storage: 30Gi
+---
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: nats-2
+spec:
+  dataVolumeTemplates:
+    - metadata:
+        name: nats-2-rootdisk
+      spec:
+        sourceRef:
+          kind: DataSource
+          name: fedora
+          namespace: openshift-virtualization-os-images
+        storage:
+          resources:
+            requests:
+              storage: 30Gi

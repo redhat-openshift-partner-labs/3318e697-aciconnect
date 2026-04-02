@@ -1,0 +1,22 @@
+# Patch to change storage class for MongoDB PVCs
+# Common storage classes: gp3-csi (AWS), managed-premium (Azure), standard (GCP)
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mongodb-0-data
+spec:
+  storageClassName: gp3-csi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mongodb-1-data
+spec:
+  storageClassName: gp3-csi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mongodb-2-data
+spec:
+  storageClassName: gp3-csi

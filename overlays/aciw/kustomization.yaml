@@ -1,0 +1,26 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Reference the base configuration
+resources:
+  - ../../base
+
+# Override namespace (must match your manually-created namespace)
+namespace: vm-cluster
+
+# Patches for environment-specific values
+patches:
+  # NetworkAttachmentDefinition - update netAttachDefName with correct namespace
+  - path: patches/network-namespace.yaml
+
+  # Storage class for MongoDB PVCs
+  - path: patches/storage-class.yaml
+
+  # DataSource for VM boot disks
+  - path: patches/datasource.yaml
+
+  # Credentials (SSH keys + passwords) per VM group
+  # Each patch file contains the full cloudInitNoCloud section for that VM group
+  - path: patches/credentials-primary-vm.yaml
+  - path: patches/credentials-mongodb.yaml
+  - path: patches/credentials-nats.yaml

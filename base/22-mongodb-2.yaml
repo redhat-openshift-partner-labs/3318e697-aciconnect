@@ -1,0 +1,134 @@
+---
+# MongoDB Node 2 - Secondary node with dual NICs
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: mongodb-2
+  # namespace set by kustomize
+  labels:
+    app: mongodb
+    mongodb-cluster: mongo-rs
+    mongodb-node: "2"
+    app.kubernetes.io/part-of: vm-cluster
+spec:
+  runStrategy: Always
+  dataVolumeTemplates:
+    - metadata:
+        name: mongodb-2-rootdisk
+      spec:
+        sourceRef:
+          kind: DataSource
+          name: fedora
+          namespace: openshift-virtualization-os-images
+        storage:
+          resources:
+            requests:
+              storage: 30Gi
+  template:
+    metadata:
+      labels:
+        app: mongodb
+        mongodb-cluster: mongo-rs
+        mongodb-node: "2"
+        kubevirt.io/vm: mongodb-2
+    spec:
+      domain:
+        cpu:
+          cores: 2
+        memory:
+          guest: 4Gi
+        devices:
+          disks:
+            - name: rootdisk
+              disk:
+                bus: virtio
+            - name: datadisk
+              disk:
+                bus: virtio
+            - name: cloudinitdisk
+              disk:
+                bus: virtio
+          interfaces:
+            - name: default
+              masquerade: {}
+            - name: secondary
+              bridge: {}
+        machine:
+          type: q35
+        resources:
+          requests:
+            memory: 4Gi
+      networks:
+        - name: default
+          pod: {}
+        - name: secondary
+          multus:
+            networkName: secondary-l2
+      terminationGracePeriodSeconds: 180
+      volumes:
+        - name: rootdisk
+          dataVolume:
+            name: mongodb-2-rootdisk
+        - name: datadisk
+          persistentVolumeClaim:
+            claimName: mongodb-2-data
+        - name: cloudinitdisk
+          cloudInitNoCloud:
+            networkData: |
+              version: 2
+              ethernets:
+                enp2s0:
+                  addresses:
+                    - 192.168.100.12/24
+            userData: |
+              #cloud-config
+              hostname: mongodb-2
+              user: fedora
+              password: changeme
+              chpasswd:
+                expire: false
+              ssh_pwauth: true
+              ssh_authorized_keys:
+                - ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQDT/3EjhXmQkLaiwrFZkDvRvGkoBNK6kexBgsQhzC9SMycoxDPWj+BWMbcZhVi8iEnMbzKWlUewhrKF4r2Glp13CXGODu3XUeFw8aeHjjn+lZEeFNG2mHZasmU8vvpN9cHcD77gwwPl1cZeklQQPKaPTyTdYFj++7I/8APkAsUyLMUI4+zxiKCiktzAnRR1Mq33lyevnAqaqXiuRx7lvUANOZgqJOsPKlQEva2wlOxy6I4FItSN/u5KNpZLjKrXYQrbPYFbrWl0Oei4xg84jZFY1cYHpcxMPE3YaGjEo0SIsKUqjacBHWy8iPdtZrgQs1seNjOL4i33QhYFDL13vxSfd04KuoQRFKWdHGMqmZNCvWfm8Y6ZPplK2EYjdu7S+douzErBr1I6cvWqOkzZSGnvtPwM6ASijFsqR4Y/PGEvAa6KUOHnKWUPWiCM2feP5nSIkfzzZkbJWkvSEGQ+ijqGdsXrVXh20BRF4AXdnhCoMn8EEb1NRUpLLr9KjzcUygU=
+              packages:
+                - vim
+                - curl
+                - net-tools
+              write_files:
+                - path: /etc/yum.repos.d/mongodb-org-7.0.repo
+                  content: |
+                    [mongodb-org-7.0]
+                    name=MongoDB Repository
+                    baseurl=https://repo.mongodb.org/yum/redhat/9/mongodb-org/7.0/x86_64/
+                    gpgcheck=1
+                    enabled=1
+                    gpgkey=https://pgp.mongodb.com/server-7.0.asc
+                - path: /etc/mongod.conf
+                  content: |
+                    storage:
+                      dbPath: /var/lib/mongo
+                    systemLog:
+                      destination: file
+                      logAppend: true
+                      path: /var/log/mongodb/mongod.log
+                    net:
+                      port: 27017
+                      bindIp: 0.0.0.0
+                    replication:
+                      replSetName: rs0
+                - path: /data/format-disk.sh
+                  permissions: '0755'
+                  content: |
+                    #!/bin/bash
+                    if ! blkid /dev/vdb; then
+                      mkfs.xfs /dev/vdb
+                    fi
+                    mkdir -p /var/lib/mongo
+                    mount /dev/vdb /var/lib/mongo
+                    echo '/dev/vdb /var/lib/mongo xfs defaults 0 0' >> /etc/fstab
+              runcmd:
+                - /data/format-disk.sh
+                - dnf install -y mongodb-org
+                - chown -R mongod:mongod /var/lib/mongo
+                - systemctl enable mongod
+                - systemctl start mongod

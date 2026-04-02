@@ -1,0 +1,85 @@
+---
+# MongoDB Web Admin (mongo-express)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mongo-express
+  # namespace set by kustomize
+  labels:
+    app: mongo-express
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mongo-express
+  template:
+    metadata:
+      labels:
+        app: mongo-express
+    spec:
+      containers:
+        - name: mongo-express
+          image: mongo-express:1.0.2
+          ports:
+            - containerPort: 8081
+          env:
+            # Connect via Kubernetes Service (primary network)
+            # Note: directConnection=true avoids replica set discovery which uses secondary IPs
+            - name: ME_CONFIG_MONGODB_URL
+              value: "mongodb://mongodb.vm-cluster.svc:27017/?directConnection=true"
+            - name: ME_CONFIG_BASICAUTH
+              value: "false"
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "256Mi"
+              cpu: "500m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongo-express
+  # namespace set by kustomize
+  labels:
+    app: mongo-express
+spec:
+  selector:
+    app: mongo-express
+  ports:
+    - port: 8081
+      targetPort: 8081
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: mongo-express
+  # namespace set by kustomize
+  labels:
+    app: mongo-express
+spec:
+  to:
+    kind: Service
+    name: mongo-express
+  port:
+    targetPort: 8081
+  tls:
+    termination: edge
+---
+# NATS Monitoring (JSON API, not a GUI)
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: nats-monitor
+  # namespace set by kustomize
+  labels:
+    app: nats
+spec:
+  to:
+    kind: Service
+    name: nats
+  port:
+    targetPort: 8222
+  tls:
+    termination: edge

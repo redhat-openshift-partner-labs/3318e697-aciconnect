@@ -1,0 +1,15 @@
+# Patch to update netAttachDefName with the correct namespace
+# Change "vm-cluster" to match your namespace
+apiVersion: k8s.cni.cncf.io/v1
+kind: NetworkAttachmentDefinition
+metadata:
+  name: secondary-l2
+spec:
+  config: |
+    {
+      "cniVersion": "0.3.1",
+      "name": "secondary-l2",
+      "type": "ovn-k8s-cni-overlay",
+      "topology": "layer2",
+      "netAttachDefName": "vm-cluster/secondary-l2"
+    }

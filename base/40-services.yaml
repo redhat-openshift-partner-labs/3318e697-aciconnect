@@ -1,0 +1,89 @@
+---
+# Service for MongoDB - ClusterIP for internal access
+# Clients connect via primary network
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongodb
+  # namespace set by kustomize
+  labels:
+    app: mongodb
+    app.kubernetes.io/part-of: vm-cluster
+spec:
+  selector:
+    app: mongodb
+  ports:
+    - name: mongodb
+      port: 27017
+      targetPort: 27017
+      protocol: TCP
+  type: ClusterIP
+---
+# Headless service for MongoDB - enables direct pod DNS
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongodb-headless
+  # namespace set by kustomize
+  labels:
+    app: mongodb
+    app.kubernetes.io/part-of: vm-cluster
+spec:
+  clusterIP: None
+  selector:
+    app: mongodb
+  ports:
+    - name: mongodb
+      port: 27017
+      targetPort: 27017
+      protocol: TCP
+---
+# Service for NATS client connections
+apiVersion: v1
+kind: Service
+metadata:
+  name: nats
+  # namespace set by kustomize
+  labels:
+    app: nats
+    app.kubernetes.io/part-of: vm-cluster
+spec:
+  selector:
+    app: nats
+  ports:
+    - name: client
+      port: 4222
+      targetPort: 4222
+      protocol: TCP
+    - name: monitor
+      port: 8222
+      targetPort: 8222
+      protocol: TCP
+  type: ClusterIP
+---
+# Headless service for NATS - enables direct pod DNS
+apiVersion: v1
+kind: Service
+metadata:
+  name: nats-headless
+  # namespace set by kustomize
+  labels:
+    app: nats
+    app.kubernetes.io/part-of: vm-cluster
+spec:
+  clusterIP: None
+  selector:
+    app: nats
+  ports:
+    - name: client
+      port: 4222
+      targetPort: 4222
+      protocol: TCP
+    - name: cluster
+      port: 6222
+      targetPort: 6222
+      protocol: TCP
+    - name: monitor
+      port: 8222
+      targetPort: 8222
+      protocol: TCP
